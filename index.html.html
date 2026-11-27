@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Method of Initial Rates — Data Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range].slider-a::-webkit-slider-thumb {
+            background: #4f46e5;
+        }
+        input[type=range].slider-b::-webkit-slider-thumb {
+            background: #0284c7;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 999px;
+        }
+        @keyframes pulseFast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .running-pulse {
+            animation: pulseFast 0.45s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation & Controls Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-slate-800 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.172a2 2 0 01-.586 1.414l-4.828 4.828A2 2 0 004 15.828V19a2 2 0 002 2h12a2 2 0 002-2v-3.172a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0114 8.172V3M7 15h10"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Method of Initial Rates &mdash; Data Generator</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Experimental Kinetics Data Builder &bull; <span class="font-mono text-slate-700">Rate = k[A]<sup>m</sup>[B]<sup>n</sup></span></p>
+                </div>
+            </div>
+
+            <!-- Header Control Group -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Reaction Preset Selector -->
+                <div class="flex items-center gap-1.5">
+                    <label for="reactionSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-500 hidden lg:inline">System:</label>
+                    <select id="reactionSelect" class="bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-xs sm:text-sm font-medium rounded-lg px-3 py-2 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer max-w-[260px] sm:max-w-xs">
+                        <option value="no_o2">2NO(g) + O₂(g) → 2NO₂(g)</option>
+                        <option value="persulfate">S₂O₈²⁻(aq) + 3I⁻(aq) → 2SO₄²⁻(aq) + I₃⁻(aq)</option>
+                        <option value="acetone">CH₃COCH₃(aq) + Br₂(aq) → CH₃COCH₂Br + H⁺ + Br⁻</option>
+                        <option value="nh4_no2">NH₄⁺(aq) + NO₂⁻(aq) → N₂(g) + 2H₂O(l)</option>
+                        <option value="mystery_random">🎲 Randomized Mystery Reaction</option>
+                        <option value="custom">⚙️ Custom Reaction Builder</option>
+                    </select>
+                    <button id="btnRerollMystery" class="hidden px-2.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition flex items-center gap-1" title="Generate a new random mystery rate law">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        New Mystery
+                    </button>
+                </div>
+
+                <!-- Data Precision / Noise Toggle -->
+                <div class="bg-slate-100 p-1 rounded-lg border border-slate-200 flex items-center" role="group" title="Switch between exact textbook data and ±3% experimental lab variance">
+                    <button id="btnIdealData" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+                        Exact Ideal Data
+                    </button>
+                    <button id="btnLabNoise" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                        Lab Noise (&plusmn;3%)
+                    </button>
+                </div>
+
+                <!-- Student Mystery Mode vs Instructor Reveal Mode Toggle -->
+                <div class="bg-slate-100 p-1 rounded-lg border border-slate-200 flex items-center" role="group">
+                    <button id="btnMysteryMode" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm">
+                        <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                        Student Mystery Mode
+                    </button>
+                    <button id="btnInstructorMode" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
+                        Instructor Reveal Mode
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Reaction Status & Instructor Custom Builder Sub-bar -->
+    <div class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-200">Balanced Equation</span>
+                <div id="reactionEquationDisplay" class="text-base sm:text-lg font-semibold text-slate-900">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- True Rate Law Status Banner -->
+            <div id="trueParametersBanner" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+
+        <!-- Custom Reaction Builder Drawer (Shown when Custom Reaction Builder is selected) -->
+        <div id="customReactionDrawer" class="hidden bg-slate-100/90 border-t border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                <span class="font-bold text-slate-800">Custom System:</span>
+                <div class="flex items-center gap-1.5">
+                    <label for="customNameA" class="text-slate-600 font-medium">Reactant A:</label>
+                    <input type="text" id="customNameA" value="A" maxlength="14" class="w-24 px-2.5 py-1 rounded-md border border-slate-300 bg-white font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="customNameB" class="text-slate-600 font-medium">Reactant B:</label>
+                    <input type="text" id="customNameB" value="B" maxlength="14" class="w-24 px-2.5 py-1 rounded-md border border-slate-300 bg-white font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="customOrderM" class="text-indigo-700 font-semibold">Order m:</label>
+                    <select id="customOrderM" class="px-2 py-1 rounded-md border border-indigo-300 bg-white font-mono font-semibold">
+                        <option value="0">0 (Zero)</option>
+                        <option value="1" selected>1 (First)</option>
+                        <option value="2">2 (Second)</option>
+                        <option value="3">3 (Third)</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="customOrderN" class="text-sky-700 font-semibold">Order n:</label>
+                    <select id="customOrderN" class="px-2 py-1 rounded-md border border-sky-300 bg-white font-mono font-semibold">
+                        <option value="0">0 (Zero)</option>
+                        <option value="1">1 (First)</option>
+                        <option value="2" selected>2 (Second)</option>
+                        <option value="3">3 (Third)</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="customK" class="text-slate-700 font-semibold">Rate Constant k:</label>
+                    <input type="number" id="customK" value="0.045" step="any" min="0.000001" class="w-28 px-2.5 py-1 rounded-md border border-slate-300 bg-white font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button id="btnApplyCustom" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold text-xs transition shadow-sm">
+                    Apply & Reset Table
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT PANEL: Experiment Builder (5 Columns on Desktop) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                        <h2 class="text-base font-bold text-slate-900">Experiment Builder</h2>
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-400">Set Initial Concentrations</span>
+                </div>
+
+                <!-- Highlighted Equation Card inside Experiment Builder -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-5 text-center">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">Target Reaction</span>
+                    <div id="builderEquationCard" class="text-sm sm:text-base font-semibold text-slate-900">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Reactant A Concentration Control -->
+                <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200/80 mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="inputConcA" class="text-sm font-bold text-indigo-950 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                            Initial [<span id="ctrlNameA">NO</span>]₀
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="inputConcA" value="0.10" min="0.01" max="2.00" step="0.01" class="w-24 px-2.5 py-1 text-right font-mono tabular-nums text-sm font-bold text-indigo-950 bg-white border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span class="text-xs font-mono font-semibold text-indigo-800">M</span>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderConcA" class="w-full slider-a my-2" min="0.02" max="0.80" step="0.02" value="0.10">
+                    <div class="flex items-center justify-between mt-2">
+                        <span class="text-[11px] text-indigo-800/80 font-medium">Quick Multipliers:</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="multiplyConc('A', 0.5)" class="px-2.5 py-1 text-xs font-mono font-semibold bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-md transition">&divide;2</button>
+                            <button type="button" onclick="multiplyConc('A', 2)" class="px-2.5 py-1 text-xs font-mono font-semibold bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-md transition">&times;2</button>
+                            <button type="button" onclick="multiplyConc('A', 3)" class="px-2.5 py-1 text-xs font-mono font-semibold bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-md transition">&times;3</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reactant B Concentration Control -->
+                <div class="p-4 rounded-xl bg-sky-50/60 border border-sky-200/80 mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="inputConcB" class="text-sm font-bold text-sky-950 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+                            Initial [<span id="ctrlNameB">O₂</span>]₀
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="inputConcB" value="0.10" min="0.01" max="2.00" step="0.01" class="w-24 px-2.5 py-1 text-right font-mono tabular-nums text-sm font-bold text-sky-950 bg-white border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <span class="text-xs font-mono font-semibold text-sky-800">M</span>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderConcB" class="w-full slider-b my-2" min="0.02" max="0.80" step="0.02" value="0.10">
+                    <div class="flex items-center justify-between mt-2">
+                        <span class="text-[11px] text-sky-800/80 font-medium">Quick Multipliers:</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="multiplyConc('B', 0.5)" class="px-2.5 py-1 text-xs font-mono font-semibold bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-md transition">&divide;2</button>
+                            <button type="button" onclick="multiplyConc('B', 2)" class="px-2.5 py-1 text-xs font-mono font-semibold bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-md transition">&times;2</button>
+                            <button type="button" onclick="multiplyConc('B', 3)" class="px-2.5 py-1 text-xs font-mono font-semibold bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-md transition">&times;3</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Run Button & Preset Utility Actions -->
+                <div class="space-y-2.5">
+                    <button id="btnRunTrial" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-sm hover:shadow transition flex items-center justify-center gap-2 text-sm">
+                        <svg id="runIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span id="runBtnLabel">Run Experiment &amp; Log Trial</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnAutoGenerate" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-300 font-semibold rounded-xl text-xs transition flex items-center justify-center gap-1.5" title="Generate 3 classic textbook trials: (0.10, 0.10), (0.20, 0.10), and (0.10, 0.20) M">
+                            <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            Auto-Generate 3 Standard Trials
+                        </button>
+                        <button id="btnClearTable" class="py-2.5 px-3 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 font-semibold rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            Clear Table
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Experimental Data Table (7 Columns on Desktop) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">2</span>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Experimental Data Table</h2>
+                            <p class="text-xs text-slate-500">Click up to two trial rows to highlight &amp; compare pairs on paper</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btnClearSelection" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            Clear Highlights
+                        </button>
+                        <button id="btnCopyCSV" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-xs transition shadow-sm flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                            Copy Table (Tab-Separated / CSV)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selected Pair Comparison Status Strip -->
+                <div id="comparisonHelperStrip" class="mb-3 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span id="selectionPromptText">Tip: Click any two rows below to visually highlight a pair of trials for your rate ratio calculation.</span>
+                    <span id="noiseStatusBadge" class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Mode: Exact Ideal Data</span>
+                </div>
+
+                <!-- Textbook-Formatted Data Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                <th class="py-3 px-4 w-20">Trial #</th>
+                                <th class="py-3 px-4 text-indigo-800">Initial [<span id="thNameA">NO</span>] (M)</th>
+                                <th class="py-3 px-4 text-sky-800">Initial [<span id="thNameB">O₂</span>] (M)</th>
+                                <th class="py-3 px-4 text-emerald-800">Measured Initial Rate (M/s)</th>
+                                <th class="py-3 px-3 text-right w-16">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trialsTableBody" class="divide-y divide-slate-200/70 text-sm font-mono tabular-nums">
+                            <tr>
+                                <td colspan="5" class="py-12 text-center font-sans text-sm text-slate-400">
+                                    No trials logged yet. Set initial concentrations on the left and click <strong class="text-slate-600">Run Experiment &amp; Log Trial</strong>.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Subtle Classroom Guidance Footer inside Table Card -->
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>Rate Law Form: <strong class="font-mono text-slate-700">Rate = k[<span id="footerNameA">NO</span>]<sup>m</sup>[<span id="footerNameB">O₂</span>]<sup>n</sup></strong></span>
+                    <span>Determine <strong class="text-slate-700">m</strong>, <strong class="text-slate-700">n</strong>, <strong class="text-slate-700">k</strong>, and units independently</span>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Hidden textarea for reliable clipboard copy across iframe environments -->
+    <textarea id="clipboardBuffer" class="sr-only" aria-hidden="true"></textarea>
+
+    <!-- Toast Notification -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <p id="toastMessage" class="text-xs sm:text-sm font-medium"></p>
+    </div>
+
+    <script>
+        /**
+         * Classic General Chemistry Kinetics Presets
+         */
+        const REACTION_PRESETS = {
+            no_o2: {
+                id: 'no_o2',
+                nameA: 'NO',
+                nameB: 'O₂',
+                equationHTML: '<span class="text-indigo-700 font-bold">2NO(g)</span> + <span class="text-sky-700 font-bold">O₂(g)</span> &rarr; <span class="text-slate-800 font-bold">2NO₂(g)</span>',
+                m: 2,
+                n: 1,
+                k: 7.10e3
+            },
+            persulfate: {
+                id: 'persulfate',
+                nameA: 'S₂O₈²⁻',
+                nameB: 'I⁻',
+                equationHTML: '<span class="text-indigo-700 font-bold">S₂O₈²⁻(aq)</span> + <span class="text-sky-700 font-bold">3I⁻(aq)</span> &rarr; <span class="text-slate-800 font-bold">2SO₄²⁻(aq) + I₃⁻(aq)</span>',
+                m: 1,
+                n: 1,
+                k: 3.90e-3
+            },
+            acetone: {
+                id: 'acetone',
+                nameA: 'CH₃COCH₃',
+                nameB: 'Br₂',
+                equationHTML: '<span class="text-indigo-700 font-bold">CH₃COCH₃(aq)</span> + <span class="text-sky-700 font-bold">Br₂(aq)</span> &rarr; <span class="text-slate-800 font-bold">CH₃COCH₂Br(aq) + H⁺ + Br⁻</span>',
+                m: 1,
+                n: 0,
+                k: 4.50e-5
+            },
+            nh4_no2: {
+                id: 'nh4_no2',
+                nameA: 'NH₄⁺',
+                nameB: 'NO₂⁻',
+                equationHTML: '<span class="text-indigo-700 font-bold">NH₄⁺(aq)</span> + <span class="text-sky-700 font-bold">NO₂⁻(aq)</span> &rarr; <span class="text-slate-800 font-bold">N₂(g) + 2H₂O(l)</span>',
+                m: 1,
+                n: 1,
+                k: 3.00e-4
+            }
+        };
+
+        // Application State
+        const state = {
+            currentReaction: { ...REACTION_PRESETS.no_o2 },
+            isInstructorMode: false,
+            useLabNoise: false,
+            trials: [], // { id, concA, concB, rate }
+            highlightedIds: [] // Up to 2 trial IDs selected for visual comparison
+        };
+
+        // DOM References
+        const els = {
+            reactionSelect: document.getElementById('reactionSelect'),
+            btnRerollMystery: document.getElementById('btnRerollMystery'),
+            btnIdealData: document.getElementById('btnIdealData'),
+            btnLabNoise: document.getElementById('btnLabNoise'),
+            btnMysteryMode: document.getElementById('btnMysteryMode'),
+            btnInstructorMode: document.getElementById('btnInstructorMode'),
+
+            reactionEquationDisplay: document.getElementById('reactionEquationDisplay'),
+            builderEquationCard: document.getElementById('builderEquationCard'),
+            trueParametersBanner: document.getElementById('trueParametersBanner'),
+            customReactionDrawer: document.getElementById('customReactionDrawer'),
+            customNameA: document.getElementById('customNameA'),
+            customNameB: document.getElementById('customNameB'),
+            customOrderM: document.getElementById('customOrderM'),
+            customOrderN: document.getElementById('customOrderN'),
+            customK: document.getElementById('customK'),
+            btnApplyCustom: document.getElementById('btnApplyCustom'),
+
+            ctrlNameA: document.getElementById('ctrlNameA'),
+            ctrlNameB: document.getElementById('ctrlNameB'),
+            inputConcA: document.getElementById('inputConcA'),
+            sliderConcA: document.getElementById('sliderConcA'),
+            inputConcB: document.getElementById('inputConcB'),
+            sliderConcB: document.getElementById('sliderConcB'),
+            btnRunTrial: document.getElementById('btnRunTrial'),
+            runBtnLabel: document.getElementById('runBtnLabel'),
+            btnAutoGenerate: document.getElementById('btnAutoGenerate'),
+            btnClearTable: document.getElementById('btnClearTable'),
+
+            thNameA: document.getElementById('thNameA'),
+            thNameB: document.getElementById('thNameB'),
+            footerNameA: document.getElementById('footerNameA'),
+            footerNameB: document.getElementById('footerNameB'),
+            trialsTableBody: document.getElementById('trialsTableBody'),
+            btnClearSelection: document.getElementById('btnClearSelection'),
+            btnCopyCSV: document.getElementById('btnCopyCSV'),
+            selectionPromptText: document.getElementById('selectionPromptText'),
+            noiseStatusBadge: document.getElementById('noiseStatusBadge'),
+            clipboardBuffer: document.getElementById('clipboardBuffer'),
+            toastBanner: document.getElementById('toastBanner'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        // Toast Notification Helper
+        let toastTimer;
+        function showToast(message) {
+            els.toastMessage.textContent = message;
+            els.toastBanner.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toastBanner.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Format numbers cleanly in textbook scientific notation (HTML & Plain Text)
+        function formatSciHTML(val) {
+            if (val === 0) return '0.00';
+            const absVal = Math.abs(val);
+            if (absVal >= 0.01 && absVal < 100) {
+                return val.toPrecision(3);
+            }
+            const expStr = val.toExponential(2);
+            const [mantissa, exponent] = expStr.split('e');
+            const cleanExp = parseInt(exponent, 10);
+            return `${mantissa} &times; 10<sup>${cleanExp}</sup>`;
+        }
+
+        function formatSciPlain(val) {
+            if (val === 0) return '0.00';
+            const absVal = Math.abs(val);
+            if (absVal >= 0.01 && absVal < 100) {
+                return val.toPrecision(3);
+            }
+            return val.toExponential(2);
+        }
+
+        // Get Proper Units HTML for Overall Order
+        function getUnitsHTML(overallOrder) {
+            if (overallOrder === 0) return 'M&middot;s<sup>&minus;1</sup>';
+            if (overallOrder === 1) return 's<sup>&minus;1</sup>';
+            if (overallOrder === 2) return 'M<sup>&minus;1</sup>s<sup>&minus;1</sup>';
+            return `M<sup>&minus;${overallOrder - 1}</sup>s<sup>&minus;1</sup>`;
+        }
+
+        // Concentration Controls Synchronization
+        function setConc(which, val) {
+            const clamped = Math.max(0.01, Math.min(2.00, parseFloat(val) || 0.10));
+            const formatted = clamped.toFixed(2);
+            if (which === 'A') {
+                els.inputConcA.value = formatted;
+                els.sliderConcA.value = Math.min(0.80, clamped);
+            } else {
+                els.inputConcB.value = formatted;
+                els.sliderConcB.value = Math.min(0.80, clamped);
+            }
+        }
+
+        function multiplyConc(which, factor) {
+            const current = parseFloat(which === 'A' ? els.inputConcA.value : els.inputConcB.value) || 0.10;
+            const next = Math.max(0.01, Math.min(2.00, parseFloat((current * factor).toFixed(3))));
+            setConc(which, next);
+        }
+
+        els.sliderConcA.addEventListener('input', (e) => els.inputConcA.value = parseFloat(e.target.value).toFixed(2));
+        els.inputConcA.addEventListener('change', (e) => setConc('A', e.target.value));
+        els.sliderConcB.addEventListener('input', (e) => els.inputConcB.value = parseFloat(e.target.value).toFixed(2));
+        els.inputConcB.addEventListener('change', (e) => setConc('B', e.target.value));
+
+        // Generate a Randomized Mystery Reaction
+        function generateMysteryReaction() {
+            const possibleOrders = [0, 1, 2];
+            const m = possibleOrders[Math.floor(Math.random() * possibleOrders.length)];
+            let n = possibleOrders[Math.floor(Math.random() * possibleOrders.length)];
+            if (m === 0 && n === 0) n = 1; // Ensure at least one reactant affects the rate
+
+            const cleanMantissas = [1.20, 1.50, 2.40, 3.20, 4.50, 5.00, 6.40, 7.50, 8.00];
+            const exponents = [-4, -3, -2, -1, 0, 1, 2];
+            const mantissa = cleanMantissas[Math.floor(Math.random() * cleanMantissas.length)];
+            const exp = exponents[Math.floor(Math.random() * exponents.length)];
+            const k = parseFloat((mantissa * Math.pow(10, exp)).toPrecision(3));
+
+            state.currentReaction = {
+                id: 'mystery_random',
+                nameA: 'A',
+                nameB: 'B',
+                equationHTML: '<span class="text-indigo-700 font-bold">2A(aq)</span> + <span class="text-sky-700 font-bold">B(aq)</span> &rarr; <span class="text-slate-800 font-bold">Products</span>',
+                m,
+                n,
+                k
+            };
+        }
+
+        // Update UI Labels & Instructor/Student Mode Banner
+        function updateReactionUI() {
+            const rxn = state.currentReaction;
+            els.reactionEquationDisplay.innerHTML = rxn.equationHTML;
+            els.builderEquationCard.innerHTML = rxn.equationHTML;
+
+            els.ctrlNameA.textContent = rxn.nameA;
+            els.ctrlNameB.textContent = rxn.nameB;
+            els.thNameA.textContent = rxn.nameA;
+            els.thNameB.textContent = rxn.nameB;
+            els.footerNameA.textContent = rxn.nameA;
+            els.footerNameB.textContent = rxn.nameB;
+
+            // Update Mode Toggle Styling & Banner
+            if (state.isInstructorMode) {
+                els.btnInstructorMode.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+                els.btnMysteryMode.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+
+                const overall = rxn.m + rxn.n;
+                const unitsHTML = getUnitsHTML(overall);
+                els.trueParametersBanner.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm';
+                els.trueParametersBanner.innerHTML = `
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span class="font-semibold">True Rate Law:</span>
+                    <span class="font-mono font-bold">Rate = ${formatSciHTML(rxn.k)} ${unitsHTML} [${rxn.nameA}]<sup>${rxn.m}</sup>[${rxn.nameB}]<sup>${rxn.n}</sup></span>
+                `;
+            } else {
+                els.btnMysteryMode.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+                els.btnInstructorMode.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+
+                els.trueParametersBanner.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm';
+                els.trueParametersBanner.innerHTML = `
+                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <span class="font-semibold">Student Mystery Mode:</span>
+                    <span class="font-mono font-bold">Rate = k[${rxn.nameA}]<sup>m</sup>[${rxn.nameB}]<sup>n</sup></span>
+                `;
+            }
+
+            // Update Noise Mode Styling
+            if (state.useLabNoise) {
+                els.btnLabNoise.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+                els.btnIdealData.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                els.noiseStatusBadge.className = 'font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+                els.noiseStatusBadge.textContent = 'Mode: Realistic Lab Noise (±3%)';
+            } else {
+                els.btnIdealData.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+                els.btnLabNoise.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                els.noiseStatusBadge.className = 'font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+                els.noiseStatusBadge.textContent = 'Mode: Exact Ideal Data';
+            }
+        }
+
+        // Reaction Dropdown Selection
+        els.reactionSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            els.customReactionDrawer.classList.add('hidden');
+            els.btnRerollMystery.classList.add('hidden');
+
+            if (val === 'mystery_random') {
+                els.btnRerollMystery.classList.remove('hidden');
+                generateMysteryReaction();
+                resetTable();
+                showToast('Generated new randomized mystery reaction.');
+                return;
+            }
+
+            if (val === 'custom') {
+                els.customReactionDrawer.classList.remove('hidden');
+                applyCustomReaction();
+                return;
+            }
+
+            state.currentReaction = { ...REACTION_PRESETS[val] };
+            resetTable();
+        });
+
+        els.btnRerollMystery.addEventListener('click', () => {
+            generateMysteryReaction();
+            resetTable();
+            showToast('Rerolled new mystery rate orders and rate constant.');
+        });
+
+        function applyCustomReaction() {
+            const nameA = (els.customNameA.value || 'A').trim();
+            const nameB = (els.customNameB.value || 'B').trim();
+            const m = parseInt(els.customOrderM.value, 10);
+            const n = parseInt(els.customOrderN.value, 10);
+            const k = Math.max(1e-9, parseFloat(els.customK.value) || 0.045);
+
+            state.currentReaction = {
+                id: 'custom',
+                nameA,
+                nameB,
+                equationHTML: `<span class="text-indigo-700 font-bold">${nameA}</span> + <span class="text-sky-700 font-bold">${nameB}</span> &rarr; <span class="text-slate-800 font-bold">Products</span>`,
+                m,
+                n,
+                k
+            };
+            resetTable();
+            showToast(`Applied custom reaction (${nameA} + ${nameB}).`);
+        }
+
+        els.btnApplyCustom.addEventListener('click', applyCustomReaction);
+
+        // Toggle Noise & Reveal Modes
+        els.btnIdealData.addEventListener('click', () => {
+            state.useLabNoise = false;
+            updateReactionUI();
+        });
+
+        els.btnLabNoise.addEventListener('click', () => {
+            state.useLabNoise = true;
+            updateReactionUI();
+        });
+
+        els.btnMysteryMode.addEventListener('click', () => {
+            state.isInstructorMode = false;
+            updateReactionUI();
+        });
+
+        els.btnInstructorMode.addEventListener('click', () => {
+            state.isInstructorMode = true;
+            updateReactionUI();
+        });
+
+        // Calculate Initial Rate with optional ±3% experimental lab noise
+        function computeMeasuredRate(concA, concB) {
+            const rxn = state.currentReaction;
+            const idealRate = rxn.k * Math.pow(concA, rxn.m) * Math.pow(concB, rxn.n);
+            if (!state.useLabNoise) return idealRate;
+
+            // Uniform ±3% random experimental error
+            const errorFactor = 1 + (Math.random() * 0.06 - 0.03);
+            return idealRate * errorFactor;
+        }
+
+        // Log a new trial into the Experimental Data Table
+        function logTrial(concA, concB) {
+            const rate = computeMeasuredRate(concA, concB);
+            const nextId = state.trials.length + 1;
+            state.trials.push({
+                id: nextId,
+                concA,
+                concB,
+                rate
+            });
+            renderTable();
+        }
+
+        // Run Experiment button with brief visual feedback
+        els.btnRunTrial.addEventListener('click', () => {
+            const concA = parseFloat(els.inputConcA.value) || 0.10;
+            const concB = parseFloat(els.inputConcB.value) || 0.10;
+
+            els.btnRunTrial.classList.add('running-pulse');
+            els.runBtnLabel.textContent = 'Measuring Initial Rate...';
+
+            setTimeout(() => {
+                logTrial(concA, concB);
+                els.btnRunTrial.classList.remove('running-pulse');
+                els.runBtnLabel.textContent = 'Run Experiment & Log Trial';
+            }, 180);
+        });
+
+        // Auto-Generate 3 Standard Textbook Trials
+        els.btnAutoGenerate.addEventListener('click', () => {
+            resetTable();
+            logTrial(0.10, 0.10);
+            logTrial(0.20, 0.10);
+            logTrial(0.10, 0.20);
+            showToast('Generated 3 standard trials: [A] doubled in Trial 2, [B] doubled in Trial 3.');
+        });
+
+        function resetTable() {
+            state.trials = [];
+            state.highlightedIds = [];
+            updateReactionUI();
+            renderTable();
+        }
+
+        els.btnClearTable.addEventListener('click', () => {
+            resetTable();
+            showToast('Cleared experimental data table.');
+        });
+
+        // Toggle row highlighting for visual pair comparison (up to 2 rows)
+        window.toggleRowHighlight = function(id) {
+            const idx = state.highlightedIds.indexOf(id);
+            if (idx !== -1) {
+                state.highlightedIds.splice(idx, 1);
+            } else {
+                if (state.highlightedIds.length >= 2) {
+                    state.highlightedIds.shift(); // Keep the two most recently clicked rows
+                }
+                state.highlightedIds.push(id);
+            }
+            renderTable();
+        };
+
+        window.deleteTrialRow = function(id) {
+            state.trials = state.trials
+                .filter(t => t.id !== id)
+                .map((t, index) => ({ ...t, id: index + 1 }));
+            state.highlightedIds = state.highlightedIds.filter(hid => hid <= state.trials.length);
+            renderTable();
+        };
+
+        els.btnClearSelection.addEventListener('click', () => {
+            state.highlightedIds = [];
+            renderTable();
+        });
+
+        // Render Experimental Data Table
+        function renderTable() {
+            // Update selection helper bar
+            if (state.highlightedIds.length === 0) {
+                els.btnClearSelection.classList.add('hidden');
+                els.selectionPromptText.innerHTML = 'Tip: Click any two rows below to visually highlight a pair of trials for your rate ratio calculation.';
+            } else if (state.highlightedIds.length === 1) {
+                els.btnClearSelection.classList.remove('hidden');
+                els.selectionPromptText.innerHTML = `Selected <strong class="text-indigo-700 font-mono">Trial #${state.highlightedIds[0]}</strong> &mdash; click one more row to highlight a comparison pair.`;
+            } else {
+                els.btnClearSelection.classList.remove('hidden');
+                const sorted = [...state.highlightedIds].sort((a, b) => a - b);
+                els.selectionPromptText.innerHTML = `Comparing pair: <strong class="text-indigo-700 font-mono">Trial #${sorted[0]}</strong> and <strong class="text-indigo-700 font-mono">Trial #${sorted[1]}</strong>`;
+            }
+
+            if (state.trials.length === 0) {
+                els.trialsTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-12 text-center font-sans text-sm text-slate-400">
+                            No trials logged yet. Set initial concentrations on the left and click <strong class="text-slate-600">Run Experiment &amp; Log Trial</strong>.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            els.trialsTableBody.innerHTML = state.trials.map(trial => {
+                const isHighlighted = state.highlightedIds.includes(trial.id);
+                const rowClasses = isHighlighted
+                    ? 'bg-indigo-50/90 hover:bg-indigo-100/80 ring-1 ring-inset ring-indigo-300'
+                    : 'bg-white hover:bg-slate-50';
+
+                return `
+                    <tr onclick="toggleRowHighlight(${trial.id})" class="cursor-pointer transition ${rowClasses}">
+                        <td class="py-3 px-4 font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full ${isHighlighted ? 'bg-indigo-600' : 'bg-slate-300'}"></span>
+                            ${trial.id}
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-indigo-900">${trial.concA.toFixed(2)}</td>
+                        <td class="py-3 px-4 font-semibold text-sky-900">${trial.concB.toFixed(2)}</td>
+                        <td class="py-3 px-4 font-bold text-emerald-800">${formatSciHTML(trial.rate)}</td>
+                        <td class="py-3 px-3 text-right">
+                            <button onclick="event.stopPropagation(); deleteTrialRow(${trial.id})" class="text-slate-400 hover:text-rose-600 p-1 rounded-md transition" title="Delete Trial #${trial.id}">
+                                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Copy Table as Tab-Separated Values (pastes cleanly as columns in Excel, Google Sheets, Word, Canvas)
+        els.btnCopyCSV.addEventListener('click', () => {
+            if (state.trials.length === 0) {
+                showToast('Table is empty. Run at least one trial before copying.');
+                return;
+            }
+
+            const rxn = state.currentReaction;
+            const header = `Trial #\tInitial [${rxn.nameA}] (M)\tInitial [${rxn.nameB}] (M)\tMeasured Initial Rate (M/s)`;
+            const rows = state.trials.map(t =>
+                `${t.id}\t${t.concA.toFixed(2)}\t${t.concB.toFixed(2)}\t${formatSciPlain(t.rate)}`
+            );
+            const tsvText = [header, ...rows].join('\n');
+
+            els.clipboardBuffer.value = tsvText;
+            els.clipboardBuffer.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied data table! Ready to paste into Excel, Sheets, or Word.');
+            } catch (err) {
+                showToast('Unable to access clipboard automatically.');
+            }
+        });
+
+        // Initialize Simulator on Window Load
+        window.onload = function() {
+            updateReactionUI();
+            renderTable();
+        };
+    </script>
+</body>
+</html>
